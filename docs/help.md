@@ -1,12 +1,9 @@
-nextclade 3.30.0-r1
-Purpose:
-  Analyze sequences using the CLI, or start the official browser interface.
-  Datasets stay outside the image. Keep 3.29.1 roots intact; prepare a separate 3.30.0 root.
-
+nextclade 3.31.0-r1
+Purpose: Analyze sequences in the CLI or start the official browser interface.
+  Keep external 3.30.0 roots intact. Prepare a separate 3.31.0 root.
 Usage:
   taf-nextclade -- --help
   taf-nextclade nextclade dataset --help
-
 Common tasks:
   Analyze with a preserved dataset:
     taf-nextclade nextclade run --input-dataset dataset \
@@ -14,7 +11,6 @@ Common tasks:
   Analyze with explicit references:
     taf-nextclade nextclade run --input-ref reference.fasta \
       --input-annotation annotation.gff3 --output-tsv results.tsv sequences.fasta
-
 Prepare one exact reusable dataset member:
   base=${XDG_DATA_HOME:-$HOME/.local/share}/taffish/datasets/nextclade
   mkdir -p "$base"
@@ -22,15 +18,22 @@ Prepare one exact reusable dataset member:
     taf-nextclade nextclade-datasets install --name DATASET_ID --tag DATASET_TAG
   taf-nextclade nextclade-datasets list-installed
   taf-nextclade nextclade-datasets path --name DATASET_ID --tag DATASET_TAG
-
   Select an exact ID/tag; --force never bypasses invalid roots or recovery files.
   Use --dry-run first. Missing declared reference, tree or annotation fails.
   Upstream size/checksum/license are not uniformly supplied:
   leave enough space and review dataset terms before installation or sharing.
-  Keep old locks/staging/backups for recovery (see README); never blindly delete.
-  After INT/TERM, wait for exit and verify before retrying; retained lock: see README.
+  After INT/TERM, wait for exit and verify before retrying.
+  Mac Podman may still show a renamed 3.31.0 root through the mount. If you
+  immediately recreate it empty, nextclade-datasets install for the same ID/tag
+  may say "already complete" and exit 0 while the new host root stays empty.
+  --force can exit 74 and leave an empty lock in the moved root. Old staging
+  can cause exit 64. Stop writers. Save both roots, locks, staging and backups.
+  Retry with a never-used base. Before name reuse, check the same mount for
+  the moved root and absence of the old name. Avoid fixed delays (see README).
+  Check the host manifest, inventory, READY and members/ID/TAG in "$base/3.31.0".
 Use a prepared dataset root:
-  root=/absolute/root/3.30.0
+  Unset TAFFISH_NEXTCLADE_DATASET_INSTALL_ROOT. Verify this root with auto-mount on.
+  root=/absolute/root/3.31.0
   target=/opt/taffish/datasets/nextclade
   Read-only roots: use paths without whitespace, commas, colons or glob characters.
     TAFFISH_NEXTCLADE_DATASET_PATH="$root" TAFFISH_CONTAINER_BACKEND=BACKEND \
@@ -60,29 +63,26 @@ Browser service by backend:
   Apptainer (shared host network; no -p):
     TAFFISH_CONTAINER_BACKEND=apptainer taf-nextclade \
       nextclade-web --port 8765 --host-port 8765
-
   Wait for "Nextclade Web is ready", then open http://127.0.0.1:8765/.
   On a remote host use the printed SSH tunnel. Press Ctrl-C to stop. The helper
   has no authentication or TLS; keep it on loopback. Normal Web dataset discovery
   needs network. The browser does not automatically see datasets mounted for the CLI.
   With Apptainer, choose an unused host port allowed by site/firewall policy.
-  The browser may expose filenames, sequence identifiers, and results; use a
-  trusted browser session and do not publish the service beyond loopback.
+  Keep names and results private. About may fetch GitHub avatars.
+  Block external requests for local-only use. Keep the service on loopback.
   Optional persistent HTTP log, before any backend command above:
     export TAFFISH_NEXTCLADE_WEB_LOG_FILE="$PWD/web session.log"
-
 Immediate notes:
-  TAFFISH command mode treats the first non-option argument as an executable.
+  The first non-option names a program. For spaces, quote as '"input file.fasta"'.
   Use "taf-nextclade nextclade run ...", not "taf-nextclade run ...".
-  For CLI paths with spaces, preserve literal quotes, e.g. '"input file.fasta"'.
-  Latest/network-selected datasets can change. Record an exact tag and use
-  --input-dataset for reproducible work.
-  3.30.0 adds QC lengthScaling.factor columns; parse CSV/TSV by header, not position.
-
+  Pin the dataset tag. Check counts, match by index and read CSV/TSV by header.
+  Use run --in-order for input order. Invalid UTF-8 can make run --output-all
+  exit 1 and leave partial files. Discard failed results. Use a fresh directory.
 Key outputs:
   --output-all writes aligned FASTA, CSV/TSV, JSON, translations and tree files.
-  Individual --output-* options select exact files; see upstream run help.
-
+  Keep originals. Use fresh paths for --output-* and Web logs.
+  After the index loads, nextclade dataset get --output-zip can truncate an
+  existing file on archive failure. Check exit 0 and ZIP integrity before use.
 Wrapper options:
   taf-nextclade --help       Show this TAFFISH help.
   taf-nextclade --version    Show TAFFISH wrapper version.

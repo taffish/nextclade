@@ -9,14 +9,14 @@ Package identity:
 - name: `nextclade`
 - command: `taf-nextclade`
 - kind: `tool`
-- version: `3.30.0-r1`
+- version: `3.31.0-r1`
 - TAFFISH app license: Apache-2.0
 - upstream license: MIT
 - native platforms: `linux/amd64`, `linux/arm64`
-- upstream release: [3.30.0](https://github.com/nextstrain/nextclade/releases/tag/3.30.0)
-- upstream commit: `cbd10dcd913b930de1af452f434de4d58753f73f`
+- upstream release: [3.31.0](https://github.com/nextstrain/nextclade/releases/tag/3.31.0)
+- upstream commit: `7d10f82ac30f6d1501654214f42ea2574a34ad5a`
 
-The [official 3.30.0 release](https://github.com/nextstrain/nextclade/releases/tag/3.30.0) adds optional QC length scaling and experimental recombination detection in the CLI and Web. Both come from the same upstream commit; TAFFISH does not patch the analysis algorithms.
+The [official 3.31.0 release](https://github.com/nextstrain/nextclade/releases/tag/3.31.0) updates input parsing, record labels and the Web layout. The CLI and browser client share one commit. TAFFISH keeps upstream computation unchanged.
 
 ## Installation
 
@@ -24,7 +24,7 @@ After this release is published and present in the refreshed local Hub index:
 
 ```sh
 taf update
-taf install nextclade 3.30.0-r1
+taf install nextclade 3.31.0-r1
 ```
 
 Unpublished checkout testing uses the generated target wrapper described below;
@@ -41,7 +41,7 @@ the presence of a local candidate image does not mean this release is published.
 - `nextclade-smoke`: packaging and runtime test helper
 
 The Web assets came from upstream workflow run
-[`45417989354`](https://github.com/nextstrain/nextclade/actions/runs/45417989354)
+[`51072468699`](https://github.com/nextstrain/nextclade/actions/runs/51072468699)
 for the pinned commit. Packaging rewrites official-site asset URLs to the local
 service, disables Plausible analytics, and removes source maps. It does not
 replace the upstream analysis code or visible UI.
@@ -122,11 +122,11 @@ under:
 
 ```text
 ${XDG_DATA_HOME:-$HOME/.local/share}/taffish/datasets/nextclade/
-  3.30.0/members/<dataset-id>/<dataset-tag>/
+  3.31.0/members/<dataset-id>/<dataset-tag>/
 ```
 
-Every install first verifies the entire existing resource root under its lock,
-using the same version, manifest, inventory and member-integrity checks as
+Under its lock, the installer verifies the entire root it sees through the
+mount, using the same version, manifest, inventory and member-integrity checks as
 `verify` and mounted CLI use. Unindexed members, stray payload files and symlinks
 inside the member tree are rejected. An empty root may be initialized; an
 invalid nonempty root is never silently relabelled or reindexed, including when
@@ -155,8 +155,8 @@ of an already committed installation can still leave a successful exit 0.
 Other installed members are not replaced. Lock cleanup is armed before lock
 acquisition; INT/TERM/HUP are deferred only across the acquisition/ownership
 handoff. A handled signal in that earliest window removes this install's lock,
-but never another writer's lock. Empty initialization directories may remain
-and are safe to reuse on retry.
+but never another writer's lock. Empty initialization directories may remain.
+Before retrying, confirm that the host and container see the same root.
 Verify the root, then repeat the same install command (including `--force` if
 replacement is intended). A successful repeated install without `--force`
 leaves complete members unchanged.
@@ -184,13 +184,49 @@ Do not overwrite an uninspected member. Alternatively preserve the failed root
 and install the selected exact members into a fresh version root from known
 sources. A stale lock is intentionally not removed automatically.
 
+**Mac Podman can report success while the new host root is empty.** If you
+rename a complete `3.31.0` directory and immediately create an empty one
+with the same name, the container may still see the moved root. For the same
+ID and tag, `nextclade-datasets install` can print `already complete` and
+exit 0 without writing to the new host directory. This happened both with
+the wrapper and with the helper called directly in the image. A shell in
+the container also read the old marker through the mount. The Docker
+control saw the new marker and wrote to the new directory. The helper
+checks the mounted view. This was independent of the upstream Nextclade CLI.
+
+Do not use `--force` to resolve this mismatch. In one check it exited 74,
+left the requested directory empty and created an empty
+`.taffish-install.lock` in the moved root. The old member files remained
+intact in that check. A separate retry exited 64 when the helper still saw
+an old `.staging.*` recovery path. An explicit `verify` of an empty host
+root also exited 64, this time at the wrapper's host check.
+
+1. Stop writers and preserve both roots, including all locks and recovery
+   files. Use a previously unused, writable directory for
+   `TAFFISH_NEXTCLADE_DATASET_INSTALL_ROOT` and repeat the install there.
+   If you must reuse the name, **before recreating it** check inside a
+   container with the same parent mounted at `/dataset-install`. Confirm
+   the moved root's `TAFFISH_DATASET_READY` is visible at its new location
+   and `/dataset-install/3.31.0` is absent. A fixed delay cannot establish
+   this. If either check fails, use a different path.
+2. On the host, inspect the new `3.31.0` directory under the chosen parent.
+   Check `TAFFISH_DATASET_MANIFEST.json`, `TAFFISH_DATASET_INVENTORY.tsv`
+   and `TAFFISH_DATASET_READY`. Match the requested ID and tag to the
+   inventory and check the actual files under `members/<id>/<tag>/`.
+3. Leave `TAFFISH_NEXTCLADE_DATASET_INSTALL_ROOT` unset, keep
+   `TAFFISH_NEXTCLADE_DATASET_AUTO_MOUNT=1` and set
+   `TAFFISH_NEXTCLADE_DATASET_PATH` to the absolute path of that specific
+   `3.31.0` directory. Run `taf-nextclade nextclade-datasets verify` with
+   those settings. Use the root only if both the host checks and verification
+   succeed. Keep the explicit path for later commands on a nonstandard root.
+
 SIGKILL, machine failure, and power loss cannot run shell cleanup. The same
 preserve-and-inspect recovery boundary applies; this helper is not a durable
 database journal. It does not promise atomicity against arbitrary disk failure
 or uninterrupted readers during a multi-file root-index update.
 
-The standard personal root, `/usr/local/share/taffish/datasets/nextclade/3.30.0`,
-and `/opt/taffish/datasets/nextclade/3.30.0` are discovered in that order and
+The standard personal root, `/usr/local/share/taffish/datasets/nextclade/3.31.0`,
+and `/opt/taffish/datasets/nextclade/3.31.0` are discovered in that order and
 mounted read-only at `/opt/taffish/datasets/nextclade`. Set
 `TAFFISH_NEXTCLADE_DATASET_PATH` to select another complete version root, or
 `TAFFISH_NEXTCLADE_DATASET_AUTO_MOUNT=0` to disable discovery. The explicit
@@ -212,8 +248,8 @@ not silently substitute the catalog's `version` (latest) field.
 
 Prepared members must contain a readable, nonempty reference named in `pathogen.json` (`files.reference`), plus each declared `files.treeJson` or `files.genomeAnnotation`. Safe relative subdirectories and custom reference filenames are supported. A missing declared analysis input is rejected before install or reuse; optional README/examples are not prerequisites for running the CLI. Preserve an invalid library and repair from a trusted source, rather than editing its version or integrity markers. This check is not scientific validation of file contents.
 
-Prepared roots are app-version scoped. A 3.29.1 prepared root is not silently
-relabelled as 3.30.0: keep it for the older wrapper, or prepare the same exact
+Prepared roots are app-version scoped. A 3.30.0 prepared root is not silently
+relabelled as 3.31.0: keep it for the older wrapper, or prepare the same exact
 upstream ID/tag into the new version root. Explicit upstream `--input-dataset`
 remains available for independently preserved ordinary dataset directories.
 
@@ -223,15 +259,15 @@ disable discovery and preserve the same preflight explicitly:
 
 ```sh
 TAFFISH_NEXTCLADE_DATASET_AUTO_MOUNT=0 \
-TAFFISH_DOCKER_RUN_ARGS="-v /host/root/3.30.0:/opt/taffish/datasets/nextclade:ro -e TAFFISH_NEXTCLADE_DATASET_MOUNTED=1" \
+TAFFISH_DOCKER_RUN_ARGS="-v /host/root/3.31.0:/opt/taffish/datasets/nextclade:ro -e TAFFISH_NEXTCLADE_DATASET_MOUNTED=1" \
 TAFFISH_CONTAINER_BACKEND=docker taf-nextclade nextclade-datasets verify
 
 TAFFISH_NEXTCLADE_DATASET_AUTO_MOUNT=0 \
-TAFFISH_PODMAN_RUN_ARGS="-v /host/root/3.30.0:/opt/taffish/datasets/nextclade:ro -e TAFFISH_NEXTCLADE_DATASET_MOUNTED=1" \
+TAFFISH_PODMAN_RUN_ARGS="-v /host/root/3.31.0:/opt/taffish/datasets/nextclade:ro -e TAFFISH_NEXTCLADE_DATASET_MOUNTED=1" \
 TAFFISH_CONTAINER_BACKEND=podman taf-nextclade nextclade-datasets verify
 
 TAFFISH_NEXTCLADE_DATASET_AUTO_MOUNT=0 \
-TAFFISH_APPTAINER_RUN_ARGS="--bind /host/root/3.30.0:/opt/taffish/datasets/nextclade:ro --env TAFFISH_NEXTCLADE_DATASET_MOUNTED=1" \
+TAFFISH_APPTAINER_RUN_ARGS="--bind /host/root/3.31.0:/opt/taffish/datasets/nextclade:ro --env TAFFISH_NEXTCLADE_DATASET_MOUNTED=1" \
 TAFFISH_CONTAINER_BACKEND=apptainer taf-nextclade nextclade-datasets verify
 ```
 
@@ -254,7 +290,7 @@ site=/usr/local/share/taffish/datasets/nextclade
 install -d -m 0755 "$site"
 TAFFISH_NEXTCLADE_DATASET_INSTALL_ROOT="$site" \
   taf-nextclade nextclade-datasets install --name DATASET_ID --tag DATASET_TAG
-TAFFISH_NEXTCLADE_DATASET_PATH="$site/3.30.0" \
+TAFFISH_NEXTCLADE_DATASET_PATH="$site/3.31.0" \
   taf-nextclade nextclade-datasets verify
 ```
 
@@ -263,9 +299,9 @@ an existing shared library. An ordinary user can then verify and locate that
 same member without downloading it again:
 
 ```sh
-TAFFISH_NEXTCLADE_DATASET_PATH=/usr/local/share/taffish/datasets/nextclade/3.30.0 \
+TAFFISH_NEXTCLADE_DATASET_PATH=/usr/local/share/taffish/datasets/nextclade/3.31.0 \
   taf-nextclade nextclade-datasets verify
-TAFFISH_NEXTCLADE_DATASET_PATH=/usr/local/share/taffish/datasets/nextclade/3.30.0 \
+TAFFISH_NEXTCLADE_DATASET_PATH=/usr/local/share/taffish/datasets/nextclade/3.31.0 \
   taf-nextclade nextclade-datasets path --name DATASET_ID --tag DATASET_TAG
 ```
 
@@ -297,7 +333,7 @@ Important resource limits:
 
 | Capability | Docker | Podman | Apptainer | Boundary |
 | --- | --- | --- | --- | --- |
-| CLI and offline checks | OCI image | OCI image | read-only SIF | These are the intended runtime interfaces, not test results for this candidate. |
+| CLI and offline checks | OCI image | OCI image | read-only SIF | Tested on native ARM64 and AMD64 with Docker and Podman, and on AMD64 with Apptainer. |
 | Prepared dataset install | automatic read-write bind from `TAFFISH_NEXTCLADE_DATASET_INSTALL_ROOT` | same | same | Host directory must already exist and be writable; helper confirms an actual bind for `/dataset-install`. |
 | Prepared dataset reuse | automatic read-only bind | automatic read-only bind | automatic read-only bind | Complete personal/site/override version root only. |
 | Web service | loopback `-p` mapping | loopback `-p` mapping | shared host network, no `-p` | Foreground helper; no authentication/TLS; keep loopback-only and choose an unused site-allowed port. |
@@ -305,6 +341,12 @@ Important resource limits:
 The release notes record the checks for this exact version. Rootless Podman needs a working host-side init binary for `--init`.
 
 ## Browser Interface
+
+On the main page, select the version under the title for build details.
+The main page and About page now scroll to reveal their footers.
+Even with a local catalog the About page can request contributor avatars
+from GitHub. For local-only use, block external browser requests. The
+portraits may be unavailable offline. Keep user inputs and results private.
 
 Docker:
 
@@ -339,8 +381,10 @@ cleans up, and exits nonzero. Ctrl-C and TERM use bounded process-group cleanup
 with statuses 130 and 143. During that cleanup, further INT/TERM/HUP signals are
 ignored so they cannot interrupt the final process cleanup and stopped marker.
 Closing the output pipe does not bypass cleanup or change a handled signal's
-status. If child termination or runtime-directory removal fails, the helper
-returns 74 and retains available diagnostic files instead of reporting stopped.
+status. If cleanup fails, the helper reports `cleanup incomplete`, retains
+available diagnostics and attempts to exit 74. An outer signal status alone
+cannot confirm cleanup. Check the stop message, port and diagnostics before
+restarting.
 If the runtime directory's identity changes, it is not removed or followed;
 already recorded owned processes are still stopped and the helper fails with 74.
 An early-interrupt cleanup recovers the owned PID/group from the private
@@ -380,7 +424,8 @@ export TAFFISH_NEXTCLADE_WEB_LOG_FILE="$PWD/web session.log"
 
 The app forwards this value without joining command arguments. A nonempty value
 selects the log; an explicit `nextclade-web --log-file FILE` overrides it.
-Unset or empty values retain the disposable per-session log. This interface
+Use a fresh log path because the service truncates the selected file on
+startup. Unset or empty values retain the disposable per-session log. This interface
 preserves whitespace paths across Docker, Podman, and Apptainer; it does not
 change unrelated host mounts or make an image-root path writable.
 
@@ -395,9 +440,10 @@ Bash to the host would not supply this container dependency.
 ### Local source-checkout service testing
 
 Installed users should use the `taf-nextclade` commands above. In a source
-checkout, use the generated wrapper for long-running services. The acceptance
-path is the real generated wrapper, not `taf run`; do not assume those entry
-points handle interactive signals identically.
+checkout, use the generated wrapper for long-running services. In a Docker
+test with TAFFISH 0.13.0, `taf run` answered HTTP requests while its captured
+startup and readiness messages appeared only on exit. Use the generated
+wrapper for live prompts and foreground Ctrl-C.
 
 Build the generated wrapper and run that wrapper directly for unpublished
 local testing:
@@ -406,7 +452,7 @@ local testing:
 taf build
 TAFFISH_DOCKER_RUN_ARGS="-p 127.0.0.1:8765:8000" \
   TAFFISH_CONTAINER_BACKEND=docker \
-  target/taf-nextclade-v3.30.0-r1 \
+  target/taf-nextclade-v3.31.0-r1 \
   nextclade-web --port 8000 --host-port 8765
 ```
 
@@ -425,7 +471,30 @@ translation, annotation, and tree outputs. Individual `--output-*` options
 select exact paths. Treat output schemas and biological interpretation as
 upstream contracts tied to both the pinned program and selected dataset.
 
-Version 3.30.0 adds `qc.<rule>.lengthScaling.factor` columns to CSV/TSV.
+Use a new file path for `nextclade dataset get --output-zip` and keep the
+original archive. After the catalog index loads, the native CLI can truncate
+an existing file before the archive request completes. An HTTP 404 for the
+archive can leave that file empty. Check for exit code 0 and verify ZIP
+integrity before using the download or replacing the original.
+
+Version 3.31.0 accepts UTF-8 byte-order marks at the beginning of CLI input
+files and skips comment lines starting with `#` or `;`. Check record counts
+when comparing with older releases. Empty names are retained in result tables.
+Tree and annotation exports use `unnamed-<index>` for these records, where the
+index starts at zero. Preserve the original files and use fresh output paths.
+
+Check the exit status before using any outputs. In a test with invalid UTF-8
+on line 2, `nextclade run --output-all` exited 1, named the file and line, and
+left header-only CSV and TSV files plus empty NDJSON and aligned FASTA files.
+The main JSON and tree files were absent. Discard the failed output set and
+retry with valid UTF-8 in a new directory.
+
+Even successful runs may emit records in different orders. Check counts and
+match records by `index` across JSON, NDJSON, CSV and TSV. Use
+`nextclade run --in-order` to keep successful records in input order.
+Check errors separately.
+
+Version 3.30.0 introduced `qc.<rule>.lengthScaling.factor` columns to CSV/TSV.
 Read columns by header name, not fixed numeric position. QC length scaling is
 optional in dataset configuration; without `lengthScaling`, existing thresholds
 are unchanged. Experimental recombination detection depends on dataset settings
@@ -438,10 +507,10 @@ identity when comparing outputs. TAFFISH does not enable it implicitly.
 
 | Path | Writer | Lifetime | Mount/cleanup contract |
 | --- | --- | --- | --- |
-| `/tmp/nextclade-web.*` | Web helper/Nginx | one service | unique directory; removed on normal, signal, startup, or critical exit |
+| `/tmp/nextclade-web.*` | Web helper/Nginx | one service | unique directory removed on successful cleanup after normal, signal, startup or critical exit |
 | `TAFFISH_NEXTCLADE_WEB_LOG_FILE` / explicit `--log-file FILE` | Web helper/Nginx | caller-selected | persistent wrapper-bound output; parent must be writable |
 | `/tmp/nextclade-dataset-*` | dataset helper | one command | catalog/log scratch; removed by trap |
-| `/dataset-install/3.30.0` | dataset helper | persistent | only an actual explicit writable host bind |
+| `/dataset-install/3.31.0` | dataset helper | persistent | only an actual explicit writable host bind |
 | requested CLI outputs/workdir | Nextclade CLI | persistent | caller's wrapper-bound working directory |
 | image root (`/opt`, `/usr`, `/var/lib/nginx`) | nobody at runtime | immutable | no runtime chmod/chown or write dependency |
 
@@ -450,7 +519,7 @@ Network is required for `dataset list|get`, helper network installation,
 preserved local input and dataset is offline-safe. The manifest smoke does not
 perform implicit network access.
 
-Upstream maintains paired CLI tags (`3.30.0`) and Web tags (`web-3.30.0`) for
+Upstream maintains paired CLI tags (`3.31.0`) and Web tags (`web-3.31.0`) for
 the same stable commit. The watch rule intentionally filters `web-*` and strips
 that prefix before version comparison, preventing unrelated mixed-tag lines from
 masking future stable updates while tracking the browser surface packaged here.
@@ -470,9 +539,8 @@ validation and the Web service. The already-executable upstream binary is not
 chmod'ed again in the final stage, avoiding a duplicate binary layer without
 removing runtime payloads.
 
-Per-architecture image sizes and final filesystem profiles are recorded in the
-release note after the canonical builds; the required CLI and Web assets remain
-the dominant payloads.
+Docker reported 53,489,946 bytes on ARM64 and 54,269,581 bytes on AMD64.
+The CLI and the bundled Web assets account for most of each image.
 
 ## Troubleshooting
 
@@ -494,19 +562,15 @@ the dominant payloads.
 
 ## Validation and limits
 
-The 3.30.0-r1 candidate passed native ARM64 Docker/Podman and native amd64
-Docker/Podman/Apptainer checks. Every declared executable and all 20 smoke groups
-ran in fresh offline containers; Docker/Podman also passed non-root, read-only
-checks. The actual generated wrapper passed CLI execution, resource installation,
-read-only reuse, bad-library rejection, interruption, recovery, idempotence and
-GUI lifecycle tests on all five routes. The new optional QC scaling and output
-headers were checked with synthetic full-length and truncated inputs.
-
-The official Web client was tested through the actual wrapper: synthetic
-analysis, filtering, tree layout/branch-length selection, SVG/JSON/TSV downloads
-and narrow-window scrolling. JSON and TSV exports were parsed and checked; the
-service exited with the expected signal status and released its port.
-Wide Web tables retain the upstream horizontally scrollable layout.
+All 20 manifest tests and the combined 17-command presence check passed
+offline on both architectures with Docker and Podman and on AMD64 with
+Apptainer. Docker and Podman also passed read-only, nonzero-UID checks.
+Generated wrappers on the five combinations exercised local fixtures,
+mounted storage, invalid arguments, service readiness, startup and shutdown.
+A headless Chrome session on ARM64 Docker checked the version dialog, page
+scrolling, filters, tree controls and JSON, TSV and SVG downloads. The other
+hosts were tested at the HTTP and service level. Full processing by `sort`
+with a remote index was not validated.
 
 These are software-packaging tests, not scientific acceptance of any production
 dataset. Full production catalog coverage and administrator installation into

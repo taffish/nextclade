@@ -6,10 +6,10 @@ ARG ALPINE_IMAGE=alpine:3.22.5@sha256:14358309a308569c32bdc37e2e0e9694be33a9d99e
 FROM ${ALPINE_IMAGE} AS cli-fetch
 
 ARG TARGETARCH
-ARG NEXTCLADE_VERSION=3.30.0
-ARG NEXTCLADE_COMMIT=cbd10dcd913b930de1af452f434de4d58753f73f
-ARG NEXTCLADE_AMD64_SHA256=e66a76a5650ee6498080e715eaa247e9f0992ac4a27d220e61a0c23e5c9ebff0
-ARG NEXTCLADE_ARM64_SHA256=f09dc4a9eac8845844d25a885aaa4e2b1f11adff1e7cb129cc23562301033b9a
+ARG NEXTCLADE_VERSION=3.31.0
+ARG NEXTCLADE_COMMIT=7d10f82ac30f6d1501654214f42ea2574a34ad5a
+ARG NEXTCLADE_AMD64_SHA256=acdd203c9084fb673ee89c9a33fbf7c6cc4b6d475be123d95206a750ed1e749d
+ARG NEXTCLADE_ARM64_SHA256=01b0462d007a3029694b4cc43301a5acabeed7d24f9e7babb0c3f855db5f16f7
 ARG NEXTCLADE_LICENSE_SHA256=7840a71ecf07a2d68ddae05e3a0dfd1bd4770ffca08f4bd204dc341e40bb6261
 ARG NEXTCLADE_README_SHA256=fed0045e15945b056bc0cb004685e743d677ce9409212a788e3b31355c1818d9
 
@@ -49,13 +49,13 @@ RUN set -eux; \
 
 FROM ${ALPINE_IMAGE} AS web-assets
 
-ARG NEXTCLADE_VERSION=3.30.0
-ARG NEXTCLADE_COMMIT=cbd10dcd913b930de1af452f434de4d58753f73f
-ARG NEXTCLADE_WEB_SHA256=eb0d10d59cf355617985ab0a3794b2b53499b14f0a8982d46e93e6f7bb2208cf
+ARG NEXTCLADE_VERSION=3.31.0
+ARG NEXTCLADE_COMMIT=7d10f82ac30f6d1501654214f42ea2574a34ad5a
+ARG NEXTCLADE_WEB_SHA256=5a138eae4aa3ff5187627f9438d4386fbada916b678ccd8e8fdc299fba8d1fbe
 
 # Official Web Actions artifacts expire, so preserve the verified out payload
 # in this release. Provenance distinguishes the official ZIP from this tar.
-COPY docker/nextclade-web-3.30.0.tar.gz /tmp/nextclade-web.tar.gz
+COPY docker/nextclade-web-3.31.0.tar.gz /tmp/nextclade-web.tar.gz
 
 RUN set -eux; \
     echo "${NEXTCLADE_WEB_SHA256}  /tmp/nextclade-web.tar.gz" | sha256sum -c -; \
@@ -77,16 +77,16 @@ RUN set -eux; \
 
 FROM ${ALPINE_IMAGE}
 
-ARG NEXTCLADE_VERSION=3.30.0
-ARG NEXTCLADE_COMMIT=cbd10dcd913b930de1af452f434de4d58753f73f
-ARG NEXTCLADE_SOURCE_SHA256=7d812c01bd67571a93c94d1664b5abaccc5130b4d54d1674bf9eb41ccc1bff3c
-ARG NEXTCLADE_WEB_SHA256=eb0d10d59cf355617985ab0a3794b2b53499b14f0a8982d46e93e6f7bb2208cf
+ARG NEXTCLADE_VERSION=3.31.0
+ARG NEXTCLADE_COMMIT=7d10f82ac30f6d1501654214f42ea2574a34ad5a
+ARG NEXTCLADE_SOURCE_SHA256=71822fe03e59e1878ee86148bcfc88b57e672931f70dc61ca4960ef83cb5be73
+ARG NEXTCLADE_WEB_SHA256=5a138eae4aa3ff5187627f9438d4386fbada916b678ccd8e8fdc299fba8d1fbe
 
 LABEL org.opencontainers.image.title="Nextclade" \
       org.opencontainers.image.description="Nextclade CLI and official Nextclade Web client" \
       org.opencontainers.image.source="https://github.com/nextstrain/nextclade" \
-      org.opencontainers.image.version="3.30.0" \
-      org.opencontainers.image.revision="cbd10dcd913b930de1af452f434de4d58753f73f" \
+      org.opencontainers.image.version="3.31.0" \
+      org.opencontainers.image.revision="7d10f82ac30f6d1501654214f42ea2574a34ad5a" \
       org.opencontainers.image.licenses="MIT"
 
 # Runtime apk packages still resolve from live v3.22 repositories. The package
@@ -112,20 +112,20 @@ RUN set -eux; set -o pipefail; \
     printf '%s\n' \
       "source_archive=https://github.com/nextstrain/nextclade/archive/refs/tags/${NEXTCLADE_VERSION}.tar.gz" \
       "source_archive_sha256=${NEXTCLADE_SOURCE_SHA256}" \
-      "web_artifact_workflow_run=https://github.com/nextstrain/nextclade/actions/runs/45417989354" \
-      "web_artifact_id=14933762687" \
+      "web_artifact_workflow_run=https://github.com/nextstrain/nextclade/actions/runs/51072468699" \
+      "web_artifact_id=17555680456" \
       "web_artifact_name=out" \
-      "web_artifact_github_digest=sha256:06ab897cf4ae65863ab901e74d0c0489ac993fb5a0b1695c53674577711dd30c" \
+      "web_artifact_github_digest=sha256:0b7e33039edc361126101e7771938fa10cd8dc30c5c4ecec6596f92702c96092" \
       "web_archive_sha256=${NEXTCLADE_WEB_SHA256}" \
       "web_local_adjustments=local asset URLs; Plausible telemetry disabled; source maps removed" \
       >> /usr/share/nextclade-taffish/cli-source.txt; \
     nextclade --version | grep -Fx "nextclade ${NEXTCLADE_VERSION}" >/dev/null; \
-    nextclade-datasets --version | grep -Fx 'nextclade-datasets 3.30.0-r1' >/dev/null; \
+    nextclade-datasets --version | grep -Fx 'nextclade-datasets 3.31.0-r1' >/dev/null; \
     grep -F '"commitHash": "'"${NEXTCLADE_COMMIT}"'"' /usr/share/nextclade-web/app.json >/dev/null
 
 ENV TAFFISH_ENV=TAFFISH \
     TAFFISH_NAME=nextclade \
-    TAFFISH_VERSION=3.30.0 TAFFISH_RELEASE=1
+    TAFFISH_VERSION=3.31.0 TAFFISH_RELEASE=1
 
 WORKDIR /root
 
