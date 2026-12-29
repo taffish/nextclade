@@ -1,63 +1,37 @@
 # Nextclade
 
-`nextclade` packages [Nextclade](https://github.com/nextstrain/nextclade) for
-TAFFISH. The same image contains the native CLI and official Nextclade Web
-client from one pinned upstream commit.
+Nextclade reports sequence alignments, quality checks and clade assignments.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- name: `nextclade`
-- command: `taf-nextclade`
-- kind: `tool`
-- version: `3.31.0-r1`
-- TAFFISH app license: Apache-2.0
-- upstream license: MIT
-- native platforms: `linux/amd64`, `linux/arm64`
-- upstream release: [3.31.0](https://github.com/nextstrain/nextclade/releases/tag/3.31.0)
-- upstream commit: `7d10f82ac30f6d1501654214f42ea2574a34ad5a`
+**TAFFISH Tool** · `nextclade` · `3.31.0-r1` · [Upstream](https://clades.nextstrain.org) · [TAFFISH Hub](https://taffish.github.io/en/apps/nextclade/3.31.0-r1/)
 
-The [official 3.31.0 release](https://github.com/nextstrain/nextclade/releases/tag/3.31.0) updates input parsing, record labels and the Web layout. The CLI and browser client share one commit. TAFFISH keeps upstream computation unchanged.
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Web Interface](#web-interface) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
 ## Installation
 
-After this release is published and present in the refreshed local Hub index:
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`, `linux/arm64`.
 
 ```sh
 taf update
 taf install nextclade 3.31.0-r1
 ```
 
-Unpublished checkout testing uses the generated target wrapper described below;
-the presence of a local candidate image does not mean this release is published.
+## Quick Start
 
-## What This App Packages
+Check the dataset commands distributed with this release.
 
-- `nextclade`: upstream alignment, mutation calling, clade assignment, quality
-  control, phylogenetic placement, dataset and utility CLI
-- `nextalign`: compatibility symlink to the same CLI binary
-- `nextclade-web`: foreground service for the pinned official Web client
-- `nextclade-datasets`: exact-member dataset preparation, integrity and reuse
-- `nginx`: static server used only by `nextclade-web`
-- `nextclade-smoke`: packaging and runtime test helper
+```sh
+taf-nextclade-v3.31.0-r1 nextclade dataset --help
+```
 
-The Web assets came from upstream workflow run
-[`51072468699`](https://github.com/nextstrain/nextclade/actions/runs/51072468699)
-for the pinned commit. Packaging rewrites official-site asset URLs to the local
-service, disables Plausible analytics, and removes source maps. It does not
-replace the upstream analysis code or visible UI.
+Read the native usage text in the terminal. The launcher has a separate help page.
 
-The upstream repository and release ship both the native CLI and the official
-browser client; no separate package extra, plugin, companion desktop project,
-or noVNC layer is needed. The CLI is the primary command-reproducible surface.
-The Web client is an optional official browser interface served as static files,
-not a native desktop application; native-window and noVNC geometry checks are
-therefore N/A.
+## Usage
 
-The app includes small packaging test fixtures, but no production datasets or
-user sequences. It does not include a browser, authentication, or TLS, and does
-not freeze the changing dataset selected by a network-backed “latest” request.
-
-## CLI Usage and Command Mode
+### CLI Usage and Command Mode
 
 Show upstream identity and help:
 
@@ -95,7 +69,8 @@ The latter can omit annotation, tree, or pathogen JSON, but that narrows the
 scientific result: amino-acid results, dataset-specific QC/clades, and
 phylogenetic placement may be unavailable.
 
-## Reusable Dataset Contract
+<details>
+<summary>Reusable Dataset Contract</summary>
 
 Nextclade datasets form an evolving selectable family; the whole catalog is
 not one stable scientific resource. The smallest reusable unit used here is an
@@ -329,18 +304,19 @@ Important resource limits:
 - preparation requires network unless `--source-dir` supplies an already
   acquired exact member; verify, lookup, and local analysis can be offline.
 
-## Backend Capability Matrix
+</details>
 
-| Capability | Docker | Podman | Apptainer | Boundary |
-| --- | --- | --- | --- | --- |
-| CLI and offline checks | OCI image | OCI image | read-only SIF | Tested on native ARM64 and AMD64 with Docker and Podman, and on AMD64 with Apptainer. |
-| Prepared dataset install | automatic read-write bind from `TAFFISH_NEXTCLADE_DATASET_INSTALL_ROOT` | same | same | Host directory must already exist and be writable; helper confirms an actual bind for `/dataset-install`. |
-| Prepared dataset reuse | automatic read-only bind | automatic read-only bind | automatic read-only bind | Complete personal/site/override version root only. |
-| Web service | loopback `-p` mapping | loopback `-p` mapping | shared host network, no `-p` | Foreground helper; no authentication/TLS; keep loopback-only and choose an unused site-allowed port. |
+### TAFFISH help
 
-The release notes record the checks for this exact version. Rootless Podman needs a working host-side init binary for `--init`.
+```sh
+taf-nextclade-v3.31.0-r1 --help
+```
 
-## Browser Interface
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/nextclade/3.31.0-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Web Interface
+
+### Browser Interface
 
 On the main page, select the version under the title for build details.
 The main page and About page now scroll to reveal their footers.
@@ -437,7 +413,7 @@ the Web log environment-variable interface above is preferred for service logs.
 The image includes Bash for the generated complex-command shell path; adding
 Bash to the host would not supply this container dependency.
 
-### Local source-checkout service testing
+#### Local source-checkout service testing
 
 Installed users should use the `taf-nextclade` commands above. In a source
 checkout, use the generated wrapper for long-running services. In a Docker
@@ -445,8 +421,7 @@ test with TAFFISH 0.13.0, `taf run` answered HTTP requests while its captured
 startup and readiness messages appeared only on exit. Use the generated
 wrapper for live prompts and foreground Ctrl-C.
 
-Build the generated wrapper and run that wrapper directly for unpublished
-local testing:
+For local testing, build the generated wrapper and run it directly:
 
 ```sh
 taf build
@@ -503,7 +478,93 @@ and can be overridden with `--with-recombination` or `--without-recombination`
 from upstream semantic-versioning guarantees; preserve both program and dataset
 identity when comparing outputs. TAFFISH does not enable it implicitly.
 
-## Runtime Write Map and Network Boundary
+## Technical Details
+
+Release: [v3.31.0-r1](https://github.com/taffish/nextclade/tree/v3.31.0-r1) · [Package manifest](https://github.com/taffish/nextclade/blob/56600b53857c3e47a2a1270d2ef2d251ec844d3c/taffish.toml) · Image: `ghcr.io/taffish/nextclade:3.31.0-r1`
+
+<details>
+<summary>Package overview</summary>
+
+`nextclade` packages [Nextclade](https://github.com/nextstrain/nextclade) for
+TAFFISH. The same image contains the native CLI and official Nextclade Web
+client from one pinned upstream commit.
+
+Package identity:
+
+- name: `nextclade`
+- command: `taf-nextclade`
+- kind: `tool`
+- version: `3.31.0-r1`
+- TAFFISH app license: Apache-2.0
+- upstream license: MIT
+- native platforms: `linux/amd64`, `linux/arm64`
+- upstream release: [3.31.0](https://github.com/nextstrain/nextclade/releases/tag/3.31.0)
+- upstream commit: `7d10f82ac30f6d1501654214f42ea2574a34ad5a`
+
+The [official 3.31.0 release](https://github.com/nextstrain/nextclade/releases/tag/3.31.0) updates input parsing, record labels and the Web layout. The CLI and browser client share one commit. TAFFISH keeps upstream computation unchanged.
+
+</details>
+
+<details>
+<summary>Installation notes and alternatives</summary>
+
+Install this release from TAFFISH Hub:
+
+```sh
+taf update
+taf install nextclade 3.31.0-r1
+```
+
+To test a local checkout, use the generated target wrapper described below.
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+- `nextclade`: upstream alignment, mutation calling, clade assignment, quality
+  control, phylogenetic placement, dataset and utility CLI
+- `nextalign`: compatibility symlink to the same CLI binary
+- `nextclade-web`: foreground service for the pinned official Web client
+- `nextclade-datasets`: exact-member dataset preparation, integrity and reuse
+- `nginx`: static server used only by `nextclade-web`
+- `nextclade-smoke`: packaging and runtime test helper
+
+The Web assets came from upstream workflow run
+[`51072468699`](https://github.com/nextstrain/nextclade/actions/runs/51072468699)
+for the pinned commit. Packaging rewrites official-site asset URLs to the local
+service, disables Plausible analytics, and removes source maps. It does not
+replace the upstream analysis code or visible UI.
+
+The upstream repository and release ship both the native CLI and the official
+browser client; no separate package extra, plugin, companion desktop project,
+or noVNC layer is needed. The CLI is the primary command-reproducible surface.
+The Web client is an optional official browser interface served as static files,
+not a native desktop application; native-window and noVNC geometry checks are
+therefore N/A.
+
+The app includes small packaging test fixtures, but no production datasets or
+user sequences. It does not include a browser, authentication, or TLS, and does
+not freeze the changing dataset selected by a network-backed “latest” request.
+
+</details>
+
+<details>
+<summary>Backend Capability Matrix</summary>
+
+| Capability | Docker | Podman | Apptainer | Boundary |
+| --- | --- | --- | --- | --- |
+| CLI and offline checks | OCI image | OCI image | read-only SIF | Tested on native ARM64 and AMD64 with Docker and Podman, and on AMD64 with Apptainer. |
+| Prepared dataset install | automatic read-write bind from `TAFFISH_NEXTCLADE_DATASET_INSTALL_ROOT` | same | same | Host directory must already exist and be writable; helper confirms an actual bind for `/dataset-install`. |
+| Prepared dataset reuse | automatic read-only bind | automatic read-only bind | automatic read-only bind | Complete personal/site/override version root only. |
+| Web service | loopback `-p` mapping | loopback `-p` mapping | shared host network, no `-p` | Foreground helper; no authentication/TLS; keep loopback-only and choose an unused site-allowed port. |
+
+The release notes record the checks for this exact version. Rootless Podman needs a working host-side init binary for `--init`.
+
+</details>
+
+<details>
+<summary>Runtime Write Map and Network Boundary</summary>
 
 | Path | Writer | Lifetime | Mount/cleanup contract |
 | --- | --- | --- | --- |
@@ -524,7 +585,10 @@ the same stable commit. The watch rule intentionally filters `web-*` and strips
 that prefix before version comparison, preventing unrelated mixed-tag lines from
 masking future stable updates while tracking the browser surface packaged here.
 
-## Packaging, Provenance, and Size
+</details>
+
+<details>
+<summary>Packaging, Provenance, and Size</summary>
 
 The Dockerfile uses a digest-pinned Alpine base and upstream native musl
 binaries. A thin packaged `nextclade` launcher performs full verification before
@@ -541,6 +605,30 @@ removing runtime payloads.
 
 Docker reported 53,489,946 bytes on ARM64 and 54,269,581 bytes on AMD64.
 The CLI and the bundled Web assets account for most of each image.
+
+</details>
+
+<details>
+<summary>Validation and limits</summary>
+
+All 20 manifest tests and the combined 17-command presence check passed
+offline on both architectures with Docker and Podman and on AMD64 with
+Apptainer. Docker and Podman also passed read-only, nonzero-UID checks.
+Generated wrappers on the five combinations exercised local fixtures,
+mounted storage, invalid arguments, service readiness, startup and shutdown.
+A headless Chrome session on ARM64 Docker checked the version dialog, page
+scrolling, filters, tree controls and JSON, TSV and SVG downloads. The other
+hosts were tested at the HTTP and service level. Full processing by `sort`
+with a remote index was not validated.
+
+These are software-packaging tests, not scientific acceptance of any production
+dataset. Full production catalog coverage and administrator installation into
+actual shared system directories were not validated. No production dataset is
+bundled. A read-only mount for the CLI does not make that directory available to
+the browser. Local readiness checks are separate from the publishing Action
+and public registry and Index checks.
+
+</details>
 
 ## Troubleshooting
 
@@ -560,26 +648,11 @@ The CLI and the bundled Web assets account for most of each image.
   `meta.genome_annotations.nuc` genome map, even when there are no protein CDSs.
   A minimal tree accepted by the CLI need not contain all Web display metadata.
 
-## Validation and limits
-
-All 20 manifest tests and the combined 17-command presence check passed
-offline on both architectures with Docker and Podman and on AMD64 with
-Apptainer. Docker and Podman also passed read-only, nonzero-UID checks.
-Generated wrappers on the five combinations exercised local fixtures,
-mounted storage, invalid arguments, service readiness, startup and shutdown.
-A headless Chrome session on ARM64 Docker checked the version dialog, page
-scrolling, filters, tree controls and JSON, TSV and SVG downloads. The other
-hosts were tested at the HTTP and service level. Full processing by `sort`
-with a remote index was not validated.
-
-These are software-packaging tests, not scientific acceptance of any production
-dataset. Full production catalog coverage and administrator installation into
-actual shared system directories were not validated. No production dataset is
-bundled. A read-only mount for the CLI does not make that directory available to
-the browser. Local readiness is not evidence that the publishing Action or public
-registry/index has run; publication remains a maintainer action.
-
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: MIT.
 
 TAFFISH packaging is Apache-2.0. Upstream Nextclade is MIT licensed; third-party components in the official Web bundle retain their own terms. Dataset licensing is separate and not declared uniformly by the
 upstream catalog.
@@ -591,3 +664,7 @@ of Open Source Software*. 2021;6(67):3773.
 
 Detailed upstream manual:
 [Nextclade documentation](https://docs.nextstrain.org/projects/nextclade/en/stable/).
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
