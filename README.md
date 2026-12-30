@@ -8,6 +8,10 @@ Nextclade reports sequence alignments, quality checks and clade assignments.
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Web Interface](#web-interface) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+**Nextclade 3.31.0** defaults to `nextclade`. The name `nextalign` links to the same launcher. Separate commands provide the browser service `nextclade-web` and the resource helper `nextclade-datasets`. Select them by name after the launcher. Version-specific datasets are separate downloads.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
